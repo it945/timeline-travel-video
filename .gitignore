@@ -1,4 +1,5 @@
-# Only the app is shared. Timeline files, Takeout and videos hold personal data and stay on this computer.
+# Only the app and its README are shared. Timeline files, Takeout and videos hold personal data and stay on this computer.
 *
 !.gitignore
 !travel-video.html
+!README.md
