@@ -28,6 +28,7 @@ button:hover:not(:disabled){border-color:var(--acc);color:var(--acc)}
 button:disabled{opacity:.45;cursor:default}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 button.pri:hover:not(:disabled){background:var(--accd);color:#fff}
+button[aria-pressed=true]{background:#e4f2ed;border-color:var(--acc);color:var(--accd)}
 button.link{border:0;background:none;padding:2px 4px;color:var(--acc);text-decoration:underline;text-underline-offset:3px}
 input:not([type=checkbox]):not([type=range]),select{border:1px solid #b9c6c2;border-radius:7px;padding:7px 9px;background:#fff;width:100%;min-width:0}
 :focus-visible{outline:3px solid #58b99f;outline-offset:1px}
@@ -42,7 +43,7 @@ label.f>*{margin-top:4px;font-size:16px;font-weight:400}
 .ac{position:relative}
 .ac ul{position:absolute;z-index:9;left:0;right:0;top:100%;margin:3px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid #b9c6c2;border-radius:7px;box-shadow:0 8px 24px #12211f22;font-size:15px;font-weight:400}
 .ac li{padding:6px 8px;border-radius:5px;cursor:pointer}.ac li.on,.ac li:hover{background:#e4f2ed}
-.tbl{overflow:auto;max-height:72vh;margin:0 -6px}
+.tbl{overflow:auto;max-height:72vh;margin:12px -6px 0}
 thead th{position:sticky;top:0;background:#fff;z-index:2}
 textarea{font:inherit;color:inherit;border:1px solid #b9c6c2;border-radius:7px;padding:7px 9px;width:100%;resize:vertical;display:block}
 table{border-collapse:collapse;width:100%;min-width:720px}
@@ -56,7 +57,7 @@ td.nm{min-width:170px}
 .badge{display:inline-block;background:var(--warnbg);color:var(--warn);border-radius:5px;padding:1px 7px;font-size:13px;font-weight:600;white-space:nowrap}
 input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc)}
 .legs{background:#f5f8f7;border-radius:8px;padding:12px 14px}
-.leg{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr) 124px 74px auto;gap:8px;align-items:center;padding:5px 6px;border-radius:6px}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) 18px minmax(0,1fr) 124px 74px 62px;gap:8px;align-items:center;padding:5px 6px;border-radius:6px}
 .leg.flag{background:var(--warnbg)}
 .leg input,.leg select,.addleg input,.addleg select{padding:5px 8px!important;font-size:15px}
 .leg .km{text-align:right;font-variant-numeric:tabular-nums}
@@ -70,7 +71,8 @@ progress{width:100%;height:10px;accent-color:var(--acc)}
 #map{width:1080px;height:1920px}
 .hide{display:none!important}
 footer{max-width:1420px;margin:0 auto;padding:0 28px 40px}
-@media(max-width:1020px){.wrap{grid-template-columns:1fr}aside{position:static}.opts{grid-template-columns:1fr 1fr}}
+.opts input,.opts>button{height:41px}
+@media(max-width:1020px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static}.opts{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -93,7 +95,10 @@ footer{max-width:1420px;margin:0 auto;padding:0 28px 40px}
   </section>
 
   <section id="optSec" class="hide">
-    <h2>Which trips to look for</h2>
+    <h2>Which dates do you want in the video?</h2>
+    <p class="soft" id="spanTxt"></p>
+    <div class="row" id="quick" role="group" aria-label="Quick choices for the dates"></div>
+    <p class="small soft" style="margin:14px 0 6px">Or choose your own dates:</p>
     <div class="opts">
       <label class="f">From<input type="date" id="from"></label>
       <label class="f">To<input type="date" id="to"></label>
@@ -101,6 +106,7 @@ footer{max-width:1420px;margin:0 auto;padding:0 28px 40px}
       <label class="f">Minimum trip (km)<input type="number" id="min" min="5" max="2000" value="40"></label>
       <button class="pri" id="find">Find trips</button>
     </div>
+    <p id="askMsg" class="small" role="status" style="margin:8px 0 0;color:var(--warn);font-weight:600"></p>
     <div class="opts" style="grid-template-columns:1fr 1fr;margin-top:12px">
       <label class="f">Always show these places<textarea id="show" rows="2" placeholder="Annecy; My place 45.907, 6.390"></textarea></label>
       <label class="f">Show the track only, without a name<textarea id="quiet" rows="2" placeholder="Lake road 45.803, 4.951"></textarea></label>
@@ -112,10 +118,12 @@ footer{max-width:1420px;margin:0 auto;padding:0 28px 40px}
 
   <section id="tripSec" class="hide">
     <div class="row" style="justify-content:space-between"><h2 id="tripHead">Trips</h2></div>
-    <p class="small soft">Everything here comes from your Timeline. Where it has no route, the video shows a dashed line and counts the distance your Timeline gives, or else the direct one.</p>
+    <p class="small soft">Everything here comes from your Timeline. Where it has no route, the video shows a dashed line and counts the distance your Timeline gives, or else the direct one. Every trip that you use gets its own full scene.</p>
     <div id="tripMsg" class="msg" role="status"></div>
+    <div id="oftenMsg" class="msg warn hide" role="status"><span id="oftenTxt"></span><div class="row" id="oftenBtn" style="margin-top:8px"></div></div>
+    <div id="shortMsg" class="msg warn hide" role="status"><span id="shortTxt"></span> <button class="link" id="shortAdd">Add them</button></div>
     <label id="localRow" class="row hide" style="margin:12px 0;flex-wrap:nowrap"><input type="checkbox" id="localOn" style="flex:none"><span id="localTxt"></span></label>
-    <div class="tbl"><table><thead><tr><th>Use</th><th>Full scene</th><th>Trip</th><th>Dates</th><th>Stops</th><th>Transport</th><th>Km</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="tbl"><table><thead><tr><th>Use</th><th>Trip</th><th>Dates</th><th>Stops</th><th>Transport</th><th>Km</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
   </section>
 </main>
 
@@ -129,7 +137,8 @@ footer{max-width:1420px;margin:0 auto;padding:0 28px 40px}
     <div id="vidMsg" class="msg" role="status" style="margin:0"></div>
     <label class="f">Title<input id="title" maxlength="60" value="My travels"></label>
     <label class="f">End text<input id="endText" maxlength="60" value="Where next?"></label>
-    <label class="f">Length<select id="len"><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30" selected>30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select></label>
+    <label class="f">Length<select id="len"><option value="0" selected>Automatic</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="90">1 min 30 s</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></label>
+    <p id="lenNote" class="small soft" style="margin:0"></p>
   </div>
 </aside>
 </div>
@@ -342,6 +351,7 @@ function parseTimeline(j) {
 }
 const FORMAT_NAME = { android: 'Android', iphone: 'iPhone', legacy: 'older Takeout' };
 const localDay = (t, off) => Math.floor((t + (off ?? -new Date(t).getTimezoneOffset()) * 6e4) / 864e5);
+const dayStart = (d, off, t) => d * 864e5 - (off ?? -new Date(t).getTimezoneOffset()) * 6e4;
 const dayStr = d => new Date(d * 864e5).toISOString().slice(0, 10);
 const strDay = s => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5);
 // "Mar 2024", "Mar – Nov 2024" or "Mar 2024 – Feb 2026"
@@ -395,7 +405,10 @@ function homePlaces(d) {
   for (const v of lab.length ? lab : d.visits) { const k = v.p.map(x => x.toFixed(2)).join(); const e = m.get(k) || { h: 0, p: v.p }; e.h += v.t1 - v.t0; m.set(k, e); }
   const L = [...m.values()].sort((a, b) => b.h - a.h), all = sum(L.map(x => x.h)); return L.filter((x, i) => !i || lab.length && x.h > all * .1).map(x => x.p);
 }
-const suggestHome = d => { const p = homePlaces(d)[0]; return p && homeTown(p); };
+// People move. If a place is labelled Home within the chosen dates, that one is suggested.
+function suggestHome(d, from, to) {
+  const near = from == null ? [] : d.visits.filter(v => v.label === 'home' && localDay(v.t1, v.off) >= from && localDay(v.t0, v.off) <= to), p = homePlaces(near.length ? { visits: near } : d)[0]; return p && homeTown(p);
+}
 
 // "Annecy; My spot 45.90, 6.39; Paris 48.85 2.35 9km" -> places that are shown even if you go there often
 function parsePlaces(s, quiet) {
@@ -414,9 +427,9 @@ let nextId = 1;
 function findTrips(d, home, from, to, minKm, places = []) {
   const show = places.filter(s => !s.bad), shown = p => { let b = null, bd = 1; for (const s of show) if (Math.abs(s.p[1] - p[1]) < .2) { const k = dist(s.p, p) / s.r; if (k < bd) { bd = k; b = s; } } return b; };
   // The home area reaches past your real home, so daily life in a suburb never looks like a trip
-  const H = home.p, R = Math.max(Math.min(20, minKm / 2), ...homePlaces(d).map(p => dist(p, H) + ZONE_KM).filter(k => k < 40)), DAY = 864e5, outings = []; let cur = null, last = null;
+  const H = home.p, R = Math.max(Math.min(20, minKm / 2), ...homePlaces(d).map(p => dist(p, H) + ZONE_KM).filter(k => k < 40)), DAY = 864e5, outings = []; let cur = null, last = null, lost = true; // lost: never near this home city
   for (const q of d.pts) {
-    if (dist(q.p, H) < R) { if (cur) { cur.end = q; outings.push(cur); cur = null; } last = q; continue; }
+    if (dist(q.p, H) < R) { lost = false; if (cur) { cur.end = q; outings.push(cur); cur = null; } last = q; continue; }
     const p = cur?.pts.at(-1);
     if (p && q.t - p.t > 14 * DAY && !(p.v && p.v === q.v)) { cur.end = p; cur.open = true; outings.push(cur); cur = null; if (last) last = { t: p.t + 1, p: H, off: p.off }; } // two weeks without any record: not one trip
     cur ||= { start: last || q, early: !last, pts: [] }; cur.pts.push(q);
@@ -438,18 +451,24 @@ function findTrips(d, home, from, to, minKm, places = []) {
   const zones = routine.filter(c => !c.home && !(c.show && !c.label) && (c.label || c.outs.size >= ROUTINE_OUTINGS || c.weeks.size >= ROUTINE_WEEKS));
   const priv = p => zones.some(z => Math.abs(z.p[1] - p[1]) < .05 && dist(z.p, p) < ZONE_KM);
 
-  const trips = []; let hiddenTrips = 0, early = null;
-  for (const o of outings) {
+  // Trips that only went to a place you visit often stay hidden, but the page offers to show them. Home and work are never offered.
+  const trips = [], often = new Map(), skip = (o, hid) => { hiddenTrips++; for (const v of hid) { const near = zones.filter(z => dist(z.p, v.p) < ZONE_KM); if (near.some(z => z.label)) continue; for (const z of near) if (dist(z.p, H) >= minKm) { const name = placeName(z.p), e = often.get(name) || { name, places: new Set(), trips: new Set() }; e.places.add(z.p); e.trips.add(o); often.set(name, e); } } }; let hiddenTrips = 0;
+  for (const o of lost ? [] : outings) {
+    const first = o.pts[0], end = o.pts.at(-1), dA = localDay(first.t, first.off), dB = localDay(end.t, end.off); if (dB < from || dA > to) continue;
+    // Only the chosen dates are used. A trip that began earlier or went on later is cut there, never left out.
+    const cutA = dA < from, cutB = dB > to, cut = cutA || cutB, inside = (a, b, off) => localDay(b, off) >= from && localDay(a, off) <= to;
+    let vis = d.visits.filter(v => !v.home && v.t0 >= o.start.t && v.t0 <= o.end.t).map(v => ({ ...v, full: v.t1 - v.t0 })), pts = o.pts;
+    if (cut) { pts = pts.filter(q => inside(q.t, q.t, q.off)); vis = vis.filter(v => inside(v.t0, v.t1, v.off)); for (const v of vis) { v.t0 = Math.max(v.t0, dayStart(from, v.off, v.t0)); v.t1 = Math.min(v.t1, dayStart(to + 1, v.off, v.t1) - 1); } }
+    let far = 0; for (const q of pts) far = Math.max(far, dist(q.p, H)); for (const v of vis) far = Math.max(far, dist(v.p, H)); if (far < minKm) continue;
+    // Where the way out or the way home was not recorded, or lies outside the dates, the trip starts or ends at a recorded place
+    const openStart = cutA ? 'dates' : o.early ? 'file' : '', openEnd = cutB ? 'dates' : o.open ? 'file' : '';
     // After more than a day without any record, the day that was recorded counts, not the last day at home
-    const first = o.pts[0], end = o.pts.at(-1), left = first.t - o.start.t > DAY ? first : o.start, back = o.open || o.end.t - end.t > DAY ? end : o.end;
-    const d0 = localDay(left.t, first.off), d1 = Math.max(d0, localDay(back.t, back.off));
-    if (d0 < from || d0 > to) continue;
-    let far = 0; for (const q of o.pts) far = Math.max(far, dist(q.p, H)); if (far < minKm) continue;
-    if (o.early) { early = d1; continue; } // the file starts away from home, so no trip was recorded from its beginning
-    const vis = d.visits.filter(v => !v.home && v.t0 >= o.start.t && v.t0 <= o.end.t);
-    const hid = vis.filter(v => priv(v.p)), open = vis.filter(v => !hid.includes(v) && v.t1 - v.t0 >= 18e5);
+    const left = first.t - o.start.t > DAY ? first : o.start, back = o.open || o.end.t - end.t > DAY ? end : o.end;
+    const ds = cut && [...pts.slice(0, 1), ...pts.slice(-1), ...vis.flatMap(v => [{ t: v.t0, off: v.off }, { t: v.t1, off: v.off }])].map(q => localDay(q.t, q.off));
+    const d0 = cutA ? Math.min(...ds) : Math.max(from, localDay(left.t, first.off)), d1 = cutB ? Math.max(...ds) : clamp(localDay(back.t, back.off), d0, to);
+    const hid = vis.filter(v => priv(v.p)), open = vis.filter(v => !hid.includes(v) && v.full >= 18e5);
     const mv = d.moves.filter(m => m.t1 >= o.start.t && m.t0 <= o.end.t), fl = mv.filter(m => m.mode === 'plane');
-    const airport = v => v.t1 - v.t0 < 216e5 && fl.some(f => Math.abs(f.t0 - v.t1) < 24e5 || Math.abs(v.t0 - f.t1) < 24e5);
+    const airport = v => v.full < 216e5 && fl.some(f => Math.abs(f.t0 - v.t1) < 24e5 || Math.abs(v.t0 - f.t1) < 24e5);
     const stops = [];
     for (const v of open) {
       if (airport(v)) continue;
@@ -462,7 +481,7 @@ function findTrips(d, home, from, to, minKm, places = []) {
     const windows = hid.map(v => [stops.filter(s => s.t1 <= v.t0).at(-1)?.t1 ?? -Infinity, stops.find(s => s.t0 >= v.t1)?.t0 ?? Infinity]);
     const blocked = (a, b) => windows.some(w => a < w[1] && b > w[0]);
     let P = [], cuts = [];
-    for (const q of o.pts) {
+    for (const q of pts) {
       if (windows.some(w => q.t >= w[0] && q.t <= w[1])) continue;
       if (priv(q.p)) { if (cuts.at(-1) !== P.length) cuts.push(P.length); } else P.push(q);
     }
@@ -474,20 +493,21 @@ function findTrips(d, home, from, to, minKm, places = []) {
       if (best) P.splice(best[0] + 1, best[1] - best[0]);
     }
     const reach = Math.max(0, ...stops.map(s => dist(s.p, H))), point = q => ({ name: placeName(q.p), p: q.p, t0: q.t, t1: q.t, off: q.off, long: 0 });
-    if (hid.length && reach < minKm) { hiddenTrips++; continue; }
+    if (hid.length && reach < minKm) { skip(o, hid); continue; }
     if (!stops.length || reach < minKm) { // no recorded visit far away: use the farthest point
       let b = null; for (const q of P) if (!b || dist(q.p, H) > dist(b.p, H)) b = q;
-      if (!b) { hiddenTrips++; continue; }
+      if (!b) { skip(o, hid); continue; }
       const k = stops.findIndex(x => x.t0 > b.t); k < 0 ? stops.push(point(b)) : stops.splice(k, 0, point(b));
     }
-    const e = P.at(-1); if (o.open && e && e.t > stops.at(-1).t1 && dist(e.p, stops.at(-1).p) > 8) stops.push(point(e));
+    const b = P[0], e = P.at(-1); if (openEnd && e && e.t > stops.at(-1).t1 && dist(e.p, stops.at(-1).p) > 8) stops.push(point(e));
+    if (openStart && b && b.t < stops[0].t0 && dist(b.p, stops[0].p) > 8) stops.unshift(point(b));
     for (const s of stops) s.tour = findTour(s, P, open.filter(v => v.t0 >= s.t0 && v.t1 <= s.t1), mv);
-    // If the recording ends before you are home again, the trip ends at its last recorded place
-    const nodes = [{ home: true, name: home.name, p: H, t0: o.start.t, t1: o.start.t, a: 0, b: 0 },
+    const tA = openStart ? stops[0].t0 : o.start.t, nodes = [{ home: true, name: home.name, p: H, t0: tA, t1: tA, a: 0, b: 0 },
       ...stops.map(s => ({ ...s, a: clamp(localDay(s.t0, s.off) - d0, 0, d1 - d0), b: clamp(localDay(s.t1, s.off) - d0, 0, d1 - d0) })),
-      ...(o.open ? [] : [{ home: true, name: home.name, p: H, t0: o.end.t, t1: o.end.t, a: d1 - d0, b: d1 - d0 }])], legs = [];
+      ...(openEnd ? [] : [{ home: true, name: home.name, p: H, t0: o.end.t, t1: o.end.t, a: d1 - d0, b: d1 - d0 }])], legs = [];
     for (let i = 1; i < nodes.length; i++) {
       const A = nodes[i - 1], B = nodes[i];
+      if (i === 1 && openStart) { legs.push(ghostLeg()); continue; }
       if (blocked(A.t1, B.t0)) { // hidden stretch: keep only the main transport
         const m = {}; for (const x of mv) if (x.mode && x.t1 > A.t1 && x.t0 < B.t0) m[x.mode] = (m[x.mode] || 0) + (x.t1 - x.t0) * (x.mode === 'plane' ? 8 : 1);
         const mode = Object.entries(m).sort((x, y) => y[1] - x[1])[0]?.[0] || 'other'; legs.push(directLeg(A, B, mode === 'plane' && dist(A.p, B.p) < 60 ? 'other' : mode)); legs.at(-1).hidden = true; continue;
@@ -496,9 +516,9 @@ function findTrips(d, home, from, to, minKm, places = []) {
     }
     for (const l of legs) l.blank = l.gap > 0; // here you may add what is missing
     o.used = true;
-    trips.push(finishTrip({ id: nextId++, on: true, d0, d1, days: d1 - d0, nodes, legs, openEnd: !!o.open }));
+    trips.push(finishTrip({ id: nextId++, on: true, d0, d1, days: d1 - d0, nodes, legs, openStart, openEnd }));
   }
-  return { trips, zones, hiddenTrips, early, local: findLocal(d, home, from, to, Math.max(minKm, R), show, routine, outings.filter(o => o.used)) };
+  return { trips, zones, hiddenTrips, lost, often: [...often.values()].sort((a, b) => b.trips.size - a.trips.size), local: findLocal(d, home, from, to, Math.max(minKm, R), show, routine, outings.filter(o => o.used)) };
 }
 // Round trips inside a town, between arriving and leaving. A repeated round trip is drawn once, but each one counts towards the distance.
 function findTour(s, P, vis, mv) {
@@ -580,6 +600,7 @@ function legSum(l) {
   l.km = sum(l.parts.map(p => p.km)); l.gap = sum(l.parts.filter(p => p.gap).map(p => p.km)); l.flag = l.parts.some(p => p.flag); l.mode = Object.entries(m).sort((a, b) => b[1] - a[1])[0]?.[0] || 'other'; return l;
 }
 const directLeg = (a, b, mode) => { const plane = mode === 'plane', pts = plane ? greatCircle(a.p, b.p) : [a.p, b.p]; return legSum({ parts: [{ mode, gap: !plane, pts, km: pathKm(pts) }] }); };
+const ghostLeg = () => ({ ghost: true, parts: [], km: 0, gap: 0, flag: false }); // no way out was recorded: nothing is drawn or counted
 const toFlight = p => { p.pts = greatCircle(p.pts[0], p.pts.at(-1)); p.km = pathKm(p.pts); p.mode = 'plane'; p.gap = p.flag = false; };
 function setLegMode(leg, mode) {
   if (mode === 'plane') { const p = { pts: leg.parts.flatMap((p, i) => i ? p.pts.slice(1) : p.pts) }; toFlight(p); leg.parts = [p]; }
@@ -606,8 +627,8 @@ const HOME_RES = 260, STOP_RES = 55;       // closest view of home (kept wide on
 let video = null;
 
 // One path for a run of legs: distance, position, transport and flight height. Stretches without a recorded route become dashes.
-function makeTrack(parts) {
-  const P = [], spans = [], len = parts.map(p => pathKm(p.pts) || .001), w = len.map(L => Math.sqrt(L) + .5), tw = sum(w), big = parts.some(p => p.mode === 'plane'), dash = parts.some(p => p.gap) ? clamp(sum(len) / 34, .3, 30) : 0; let s = 0;
+function makeTrack(parts, size) {
+  const P = [], spans = [], len = parts.map(p => pathKm(p.pts) || .001), w = len.map(L => Math.sqrt(L) + .5), tw = sum(w), big = parts.some(p => p.mode === 'plane'), dash = parts.some(p => p.gap) ? size || clamp(sum(len) / 34, .3, 30) : 0; let s = 0;
   parts.forEach((part, k) => {
     const s0 = s, L = len[k]; let d = 0, side = null;
     if (part.mode === 'plane' && L > 60) { const A = vec(part.pts[0]), B = vec(part.pts.at(-1)), n = [A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0]], m = Math.hypot(...n) || 1; side = n.map(x => x / m * L / EARTH * .1); }
@@ -653,21 +674,16 @@ function enclose(vs) { // smallest circle on the globe around some points
 }
 const fitRes = (r, halfPx, min) => clamp(EARTH * 1000 * Math.sin(Math.min(r, Math.PI / 2)) / halfPx, min, EARTH * 1000 / Math.min(halfPx, 410));
 
-// Up to 8 trips get a full scene: the ones you ticked first, then big trips to different places.
-function pickScenes(list, max) {
-  const can = list.filter(t => t.pin !== false); if (list.length <= 8 && max >= 8 || can.length <= max) return new Set(can);
-  const out = [], seen = new Set(), left = [...can];
-  while (out.length < max) {
-    let best = null, bs = -1; const pins = left.some(t => t.pin);
-    for (const t of left) { if (pins && !t.pin) continue; const S = t.nodes.filter(n => !n.home), same = S.filter(n => seen.has(n.name)).length / S.length, s = Math.sqrt(t.km) * (1 + .15 * t.nodes.length) * (1 - .8 * same); if (s > bs) { bs = s; best = t; } }
-    out.push(best); left.splice(left.indexOf(best), 1); best.nodes.forEach(n => seen.add(n.name));
-  }
-  return new Set(out);
-}
-// The same trip made again is drawn once and counted
-function groupTrips(list, home) {
-  const by = new Map(); for (const t of list) { const k = t.nodes.map(n => n.name).join('|'); by.has(k) ? by.get(k).push(t) : by.set(k, [t]); }
-  return [...by.values()].map(a => { const t = a[(a.length - 1) >> 1]; return { t, n: a.length, when: whenText(a.length, Math.min(...a.map(x => x.d0)), Math.max(...a.map(x => x.d0))), km: sum(a.map(x => x.km)), reach: Math.max(...t.nodes.map(n => dist(n.p, home.p))) }; });
+// Every trip gets a full scene. The seconds that a scene needs: a moment for each stop with the way there, then the way back.
+const MAX_STOPS = 12, ENDING = 4, opening = D => D >= 30 ? 3 : 2.5, stopTime = n => n.tour ? 2.7 : 1.55;
+const leastTime = t => t.nodes.some(n => n.tour) ? 2.6 : 2; // faster than this, nobody can follow it
+const calmTime = t => { const by = new Map(); for (const n of t.nodes) if (!n.home) by.set(n.name, Math.max(by.get(n.name) || 0, stopTime(n))); return .9 + sum([...by.values()].sort((a, b) => b - a).slice(0, MAX_STOPS)); };
+// Local travel: every different round trip is driven once
+const leastLocal = n => n && 1.6 + .2 * n, calmLocal = n => n && 1.7 + .9 * Math.min(n, 5) + .5 * clamp(n - 5, 0, 7) + .3 * Math.max(0, n - 12);
+function videoTime(list, local) { // the shortest time that shows everything, and the automatic length
+  const n = local?.on ? local.places.length : 0, least = sum(list.map(leastTime)) + leastLocal(n), calm = sum(list.map(calmTime)) + calmLocal(n);
+  const whole = calm * lerp(1.25, 1, smooth(8, 40, list.length)) + ENDING + 2.5; // many trips go a little faster
+  return { least, calm, auto: Math.max(15, Math.ceil(whole < 29.5 ? whole : whole + .5)), fits: D => least <= D - ENDING - opening(D) + .001 };
 }
 // One after another: share a stretch of time between things that never overlap
 function inTurn(items, from, to, weight) { const w = items.map(weight), tw = sum(w) || 1; let x = from; items.forEach((it, i) => { it.a = x; it.b = x += (to - from) * w[i] / tw; }); return items; }
@@ -676,28 +692,33 @@ const asTour = (loops, color) => { // round trips inside one town
   return { track, color, spots: loops.flatMap(l => l.spots).map(p => { const v = vec(p); let b = null, bd = -2; for (const q of track.P) { const d = dot(q.v, v); if (d > bd) { bd = d; b = q; } } return { p, v, s: b.s }; }) };
 };
 function buildVideo(trips, home, opt, local) {
-  const list = trips.filter(t => t.on).sort((a, b) => a.d0 - b.d0 || a.id - b.id), D = opt.len, open = D >= 30 ? 3 : 2.5, end = 4, bodyEnd = D - end, body = bodyEnd - open;
-  const loc = local?.on && local.places.length ? local : null, locT = loc ? clamp(Math.min(loc.places.length * .32 + 6, body * (D >= 60 ? .23 : .16)), 1.6, 26) : 0, monT = n => n ? clamp(Math.min(n * .46, body * .28), 1.4, 32) : 0;
-  // As many full scenes as fit at a calm pace. All other trips follow one by one, faster.
-  const touring = list.some(t => t.nodes.some(n => n.tour)), least = touring ? 3 : 2.2; let scenes, rest, groups;
-  for (let n = Math.min(8, list.length); ; n--) { scenes = pickScenes(list, n); rest = list.filter(t => !scenes.has(t)); groups = groupTrips(rest, home); if (n <= 2 || scenes.size * least + monT(groups.length) + locT <= body + .01) break; }
-  const feat = list.filter(t => scenes.has(t)), montage = feat.length ? monT(groups.length) : body - locT, hv = vec(home.p), segs = [], T = [], sceneTime = body - montage - locT;
-  // Fair screen time: long trips get a little more, never more than about twice a short one
-  const wt = feat.map(t => clamp(1 + .16 * (t.nodes.length - 3) + .12 * Math.log2(Math.max(1, t.km / 150)), 1, 2.1)), ws = sum(wt) || 1;
+  const list = trips.filter(t => t.on).sort((a, b) => a.d0 - b.d0 || a.id - b.id), loc = local?.on && local.places.length ? local : null, time = videoTime(list, loc);
+  const D = opt.len && time.fits(opt.len) ? opt.len : time.auto, open = opening(D), bodyEnd = D - ENDING, body = bodyEnd - open, hv = vec(home.p), segs = [], T = [];
+  // Fair screen time: more stops get more time. A short video goes faster, but never drops a trip.
+  const share = (least, calm) => body >= time.calm ? calm * body / time.calm : body > time.least ? lerp(least, calm, (body - time.least) / (time.calm - time.least)) : least * body / time.least;
+  const locT = loc ? share(leastLocal(loc.places.length), calmLocal(loc.places.length)) : 0, crowd = list.length > 15;
   let t0 = open + locT, km = 0;
-  feat.forEach((t, ti) => {
-    const color = tripColor(ti), dur = sceneTime * wt[ti] / ws;
-    const rec = { t, color, stopS: t.legs.reduce((a, l) => (a.push(a.at(-1) + makeTrack(l.parts).len), a), [0]), main: new Map(), side: new Map(), track: makeTrack(t.legs.flatMap(l => l.parts)), t0, t1: t0 + dur, km0: km };
-    const S = scoreStops(t).map(n => ({ n, i: t.nodes.indexOf(n) })), has = S.some(x => x.n.tour), want = clamp(Math.floor(dur / (has ? 2.7 : 1.55)), 1, 4), names = new Set();
-    const main = [...S].sort((a, b) => b.n.score + (b.n.tour ? .3 : 0) - a.n.score - (a.n.tour ? .3 : 0)).filter(x => !names.has(x.n.name) && names.add(x.n.name)).slice(0, want);
-    const last = t.nodes.length - 1, noReturn = !t.nodes[last].home; if (noReturn && !main.some(x => x.i === last)) { const same = main.findIndex(x => x.n.name === t.nodes[last].name); main.splice(same < 0 ? Math.max(0, want - 1) : same, same < 0 && main.length < want ? 0 : 1, S.find(x => x.i === last)); } main.sort((a, b) => a.i - b.i);
+  list.forEach((t, ti) => {
+    const color = tripColor(ti), dur = share(leastTime(t), calmTime(t)), last = t.nodes.length - 1, noStart = !!t.legs[0].ghost, noReturn = !t.nodes[last].home, legs = t.legs.flatMap(l => l.parts);
+    const rec = { t, color, stopS: t.legs.reduce((a, l) => (a.push(a.at(-1) + makeTrack(l.parts).len), a), [0]), main: new Map(), side: new Map(), track: makeTrack(legs), t0, t1: t0 + dur, km0: km };
+    rec.done = crowd ? { color, track: makeTrack(light(legs, 90), rec.track.dash) } : rec; // finished trips need less detail
+    // Main stops: as many as fit, the most important ones first. Where the way out or home is missing, the first or last recorded place is always one of them.
+    const must = new Set([noStart && 1, noReturn && last]), names = new Set(), rank = x => x.n.score + (x.n.tour ? .3 : 0), main = []; let left = dur - .85;
+    for (const x of scoreStops(t).map(n => ({ n, i: t.nodes.indexOf(n) })).sort((a, b) => must.has(b.i) - must.has(a.i) || rank(b) - rank(a))) {
+      if (!must.has(x.i) && (names.has(x.n.name) || main.length && (main.length >= MAX_STOPS || left < stopTime(x.n) - .01))) continue;
+      names.add(x.n.name); main.push(x); left -= stopTime(x.n);
+    }
+    main.sort((a, b) => a.i - b.i);
     const stay = n => n.tour ? clamp(dur * .56 / main.length, .7, 4) : Math.min(clamp(dur * .12, 1, 2.5), dur * .34 / main.length), ends = [0, ...main.map(x => x.i), ...(noReturn ? [] : [last])], parts = [];
+    // A missing way out or home: only the camera moves, without a line, a vehicle or a distance
+    const ghost = (from, to, s0) => { const tr = makeTrack([{ mode: 'other', pts: greatCircle(from.p, to.p) }]); return { tr, s0, from, to, back: !!to.home, ghost: true, w: (Math.log2(1 + tr.len / 25) + .8) * .85 }; };
     let s0 = 0;
     for (let g = 1; g < ends.length; g++) {
+      if (g === 1 && noStart) { parts.push(ghost(t.nodes[0], t.nodes[1], 0)); continue; }
       const tr = makeTrack(t.legs.slice(ends[g - 1], ends[g]).flatMap(l => l.parts)), back = !!t.nodes[ends[g]].home;
       parts.push({ tr, s0, from: t.nodes[ends[g - 1]], to: t.nodes[ends[g]], back, w: (Math.log2(1 + tr.len / 25) + .8) * (back ? .85 : 1) }); s0 += tr.len;
     }
-    if (noReturn) { const A = t.nodes[last], tr = makeTrack([{ mode: 'other', pts: greatCircle(A.p, home.p) }]); parts.push({ tr, s0, from: A, to: { ...t.nodes[0], a: t.days, b: t.days }, back: true, ghost: true, w: .85 * (Math.log2(1 + tr.len / 25) + .8) }); }
+    if (noReturn) parts.push(ghost(t.nodes[last], { ...t.nodes[0], a: t.days, b: t.days }, s0));
     const travel = dur - sum(main.map(x => stay(x.n))), gw = sum(parts.map(g => g.w)); let x = t0;
     for (const g of parts) {
       const d = travel * g.w / gw, m = enclose(g.tr.P.map(p => p.v)); segs.push({ type: 'go', rec, g, t0: x, t1: x += d, fit: fitRes(m.r, 320, 45) });
@@ -707,7 +728,8 @@ function buildVideo(trips, home, opt, local) {
       segs.push(seg); rec.main.set(g.to, seg);
     }
     for (const n of t.nodes) if (n.tour && !rec.main.has(n)) rec.side.set(n, n.tour.loops.map(l => asTour([l], color)));
-    rec.whole = rec.track.len + sum([...rec.main.values()].map(m => m.tour ? m.tour.track.len : 0)); T.push(rec); t0 += dur; km += t.km;
+    rec.vs = [...rec.track.P.filter((p, i, a) => i % 4 === 0 || i === a.length - 1).map(p => p.v), ...t.nodes.filter(n => !n.home).map(n => vec(n.p))]; rec.ring = enclose(rec.vs);
+    rec.whole = rec.track.len + sum([...rec.main.values()].map(m => m.tour ? m.tour.track.len : 0)) || 1; T.push(rec); t0 += dur; km += t.km;
   });
   // How close the camera gets at each stop depends on the time it has to zoom
   const go = segs.filter(s => s.type === 'go'), need = s => s.fit / 2 ** (.3 + (s.g.tr.spans.some(x => x.mode === 'plane') ? 3 : 1.7) * (s.t1 - s.t0));
@@ -715,18 +737,16 @@ function buildVideo(trips, home, opt, local) {
   go.forEach(pace);
   segs.forEach((s, i) => { if (s.type !== 'hold') return; s.res = segs[i - 1].b; if (s.tour) { const e = enclose(s.tour.track.P.map(p => p.v)); s.tc = e.c; s.near = Math.min(s.res, Math.max(fitRes(e.r, 330, 12), s.res / 2 ** (2.6 * (s.t1 - s.t0)))); } });
   const close = clamp(27 * 2 ** ((5 - locT) * .55), 27, 110), firstRes = go.length ? go[0].a : HOME_RES, homeRes = loc ? Math.min(HOME_RES, close * 2.4) : firstRes, lastRes = go.length ? go.at(-1).b : loc ? close * 3 : firstRes;
-  const thin = rec => rec.track.P.filter((p, i, a) => i % 4 === 0 || i === a.length - 1).map(p => p.v), key = (at, vs, half, min) => { const e = enclose(vs); return { at, c: e.c, res: fitRes(e.r, half, min) }; };
+  const thin = l => l.track.P.filter((p, i, a) => i % 4 === 0 || i === a.length - 1).map(p => p.v), key = (at, vs, half, min) => { const e = enclose(vs); return { at, c: e.c, res: fitRes(e.r, half, min) }; };
 
   // Local travel, one drive at a time: around the city, then further out, then after dark
   const L = loc ? loc.places.map((pl, k) => ({ pl, color: PALETTE[k * 3 % PALETTE.length], track: makeTrack(pl.paths[0].parts), also: pl.paths.slice(1).map(p => ({ color: PALETTE[k * 3 % PALETTE.length], track: makeTrack(p.parts) })) })) : [];
   for (const l of L) l.spots = l.pl.spots.filter(s => s.name).map(s => ({ ...s, v: vec(s.p), s: l.track.P.reduce((b, q) => dot(q.v, vec(s.p)) > dot(b.v, vec(s.p)) ? q : b).s }));
   let order = [], locCam = null, night = null, cityN = 0; const tail = 1 - clamp(locT * .09, .7, 1.1) / (locT || 1);
   if (loc) {
-    const twice = L.filter(l => l.pl.count > 1), often = twice.length > 6 ? twice : L, plain = often.filter(l => !l.pl.night && !l.pl.name), named = often.filter(l => !l.pl.night && l.pl.name), dark = often.filter(l => l.pl.night), many = plain.length > 12, room = Math.max(2, Math.floor(locT * .84 / .5));
-    const nd = many ? Math.min(dark.length, 1) : Math.min(dark.length, Math.max(1, Math.floor(room * .15))), nn = many ? Math.min(named.length, Math.floor(locT / 2.6)) : Math.min(named.length, Math.max(Math.ceil((room - nd) * .5), room - nd - plain.length)), np = many ? Math.min(plain.length, Math.max(2, Math.floor((locT * .85 - nd * .9 - nn * .55) / .21))) : Math.max(0, Math.min(plain.length, room - nd - nn));
-    const A = plain.slice(0, np).map((l, i) => [i * .618034 % 1, l]).sort((a, b) => a[0] - b[0]).map(x => x[1]), B = named.slice(0, nn).sort((a, b) => a.track.len - b.track.len), C = dark.slice(0, nd); order = inTurn([...A, ...B, ...C], Math.min(.06, .55 / locT), tail, l => many && A.includes(l) ? (.5 + Math.sqrt(l.track.len / 90)) * (1 + 1.2 * Math.exp(-A.indexOf(l) / 3)) : (.6 + Math.sqrt(l.track.len / 60)) * (l.pl.night ? many ? 2.5 : 1.7 : 1)); // the first drives take their time, then the pace picks up
-    cityN = many ? A.length : 0; if (np < plain.length) L.splice(0, L.length, ...L.filter(l => order.includes(l) || !plain.includes(l)));
-    for (const l of L) if (!order.includes(l)) l.still = .3; // shown as a finished line only
+    const plain = L.filter(l => !l.pl.night && !l.pl.name), many = plain.length > 12, A = plain.map((l, i) => [i * .618034 % 1, l]).sort((a, b) => a[0] - b[0]).map(x => x[1]), B = L.filter(l => !l.pl.night && l.pl.name).sort((a, b) => a.track.len - b.track.len), C = L.filter(l => l.pl.night);
+    order = inTurn([...A, ...B, ...C], Math.min(.06, .55 / locT), tail, l => many && A.includes(l) ? (.5 + Math.sqrt(l.track.len / 90)) * (1 + 1.2 * Math.exp(-A.indexOf(l) / 3)) : (.6 + Math.sqrt(l.track.len / 60)) * (l.pl.night ? many ? 2.5 : 1.7 : 1)); // the first drives take their time, then the pace picks up
+    cityN = many ? A.length : 0;
     const stage = [[A, A, 420], [B, [...A, ...B], 390], [C, C, 330]].filter(s => s[0].length); locCam = [{ at: 0, c: hv, res: homeRes }];
     for (const [run, see, half] of stage) { const a = run[0].a, b = run.at(-1).b, vs = [hv, ...see.flatMap(thin)]; locCam.push(key(a + Math.min(Math.max(.07, .7 / locT), (b - a) * .6), vs, half, close)); if (b - a > .16) locCam.push(key(b - .01, vs, half * .95, close * 1.05)); }
     locCam[0] = { ...locCam[1], at: 0 }; locCam.push({ at: 1, c: hv, res: firstRes }); if (C.length) night = { n: sum(loc.places.filter(p => p.night).map(p => p.count)), from: A.length + B.length ? C[0].a - .02 : -1 };
@@ -738,20 +758,10 @@ function buildVideo(trips, home, opt, local) {
   // Local driving counts as it is shown: every round trip once, never its repeats
   let lapKm = 0; for (const l of order) { l.km0 = lapKm; lapKm += l.track.len; } for (const r of T) r.km0 += lapKm; km += lapKm;
 
-  // Every other trip, one at a time, starting near home and reaching further out
-  const m0 = bodyEnd - montage, room = Math.max(1, Math.floor(montage * .94 / .42)), known = new Set(), pool = [...groups]; let pick = [];
-  while (pool.length && pick.length < room) { let b = null, bs = -1; for (const g of pool) { const S = g.t.nodes.filter(n => !n.home), fresh = S.filter(n => !known.has(n.name)).length / S.length, s = (.15 + fresh) * (1 + Math.log2(1 + g.n)) * Math.log2(2 + g.t.km / 60); if (s > bs) { bs = s; b = g; } } pick.push(b); pool.splice(pool.indexOf(b), 1); b.t.nodes.forEach(n => known.add(n.name)); }
-  const far = (a, b) => a.reach - b.reach, M = [...groups].sort(far); pick = inTurn(pick.sort(far), .02, .97, g => clamp(.6 + Math.sqrt(g.t.km / 500), .7, 2.1));
-  M.forEach((g, i) => { g.color = tripColor(feat.length + i); g.track = makeTrack(g.t.legs.flatMap(l => light(l.parts, 90))); g.tours = g.t.nodes.flatMap(n => n.tour ? n.tour.loops.map(l => asTour([{ ...l, parts: light(l.parts, 40) }], g.color)) : []); });
-  for (const g of pool) g.still = (pick.find(p => p.reach >= g.reach) || pick.at(-1)).a; let monCam = null;
-  if (M.length) {
-    monCam = [{ at: 0, c: hv, res: lastRes }]; const cut = pick.length > 6 ? [.36, .72, 1] : [1]; let i0 = 0;
-    for (const f of cut) { const n = Math.max(i0 + 1, Math.ceil(pick.length * f)), a = pick[i0].a, b = pick[n - 1].b, vs = [hv, ...pick.slice(0, n).flatMap(thin)]; monCam.push(key(a + Math.min(Math.max(.07, .8 / montage), (b - a) * .6), vs, 390, 90)); if (b - a > .16) monCam.push(key(b - .01, vs, 370, 95)); i0 = n; }
-  }
-  const all = [...T, ...M].flatMap(thin), ef = all.length ? enclose(all) : L.length ? enclose(L.flatMap(thin)) : { c: hv, r: .1 };
+  const all = T.flatMap(r => r.vs), ef = all.length ? enclose(all) : L.length ? enclose(L.flatMap(thin)) : { c: hv, r: .1 };
   const stops = [...list.flatMap(t => t.nodes.filter(n => !n.home).map(n => n.name)), ...L.flatMap(l => l.spots.map(s => s.name))], longest = [...list].sort((a, b) => b.km - a.km)[0];
-  return { D, open, bodyEnd, end, home, hv, segs, T, M, pick, more: rest.length, L, order, loc, locT, lapKm, cityN, tail, locEnd: open + locT, m0, montage, homeRes, lastRes, locCam, monCam, scenes, night, title: opt.title, endText: opt.endText, dates: opt.dates, perTrip: feat.length ? sceneTime / feat.length : 0,
-    eCam: { c: ef.c, res: fitRes(ef.r, 350, 200) }, stats: { km: km + sum(rest.map(t => t.km)), trips: list.length || order.length, towns: new Set(stops.filter(n => n !== 'Day out' && n !== 'Remote stop')).size, longest } };
+  return { D, open, bodyEnd, end: ENDING, home, hv, segs, T, L, order, loc, locT, lapKm, cityN, tail, locEnd: open + locT, homeRes, lastRes, locCam, night, time, title: opt.title, endText: opt.endText, dates: opt.dates,
+    eCam: { c: ef.c, res: fitRes(ef.r, 350, 200) }, stats: { km, trips: list.length || order.length, towns: new Set(stops.filter(n => n !== 'Day out' && n !== 'Remote stop')).size, longest } };
 }
 
 /* ============ 8. Camera as a function of time ============ */
@@ -767,7 +777,7 @@ function cameraAt(v, t) {
     const u = t / v.open, k = smooth(.42, 1, u), spin = 1 - Math.pow(1 - clamp(u / .8, 0, 1), 2.2);
     c = vec([v.home.p[0] - 165 * (1 - spin), lerp(12, v.home.p[1], smooth(0, .75, u))]); const to = v.locCam ? v.locCam[0] : { c: v.hv, res: v.homeRes }; c = slerp(c, to.c, smooth(.5, 1, u)); res = mixRes(GLOBE_RES, to.res, k * k * (2 - k));
   } else if (t < v.locEnd) ({ c, res } = keyCam(v.locCam, (t - v.open) / v.locT));
-  else if (t < v.bodyEnd && (v.segs.length || v.M.length)) {
+  else if (t < v.bodyEnd && v.segs.length) {
     const s = v.segs.find(s => t < s.t1);
     if (s?.type === 'go') {
       const u = clamp((t - s.t0) / (s.t1 - s.t0), 0, 1), w = Math.min(.34, u, 1 - u), tr = s.g.tr; c = [0, 0, 0]; // a long average, so the camera glides instead of following every bend
@@ -776,11 +786,10 @@ function cameraAt(v, t) {
     } else if (s) { // at a stop: move in while the vehicle goes round the town, then out again
       c = trackAt(s.g.tr, s.g.tr.len).v; res = s.res;
       if (s.tour) { const u = (t - s.t0) / (s.t1 - s.t0), k = smooth(0, .34, u) * (1 - smooth(.72, 1, u)); c = slerp(c, s.tc, k); res = mixRes(s.res, s.near, k); }
-    } else if (v.monCam) ({ c, res } = keyCam(v.monCam, (t - v.m0) / v.montage));
-    else { c = v.hv; res = v.lastRes; }
+    } else { c = v.hv; res = v.lastRes; }
   } else {
-    const k = smooth(0, 1.55, t - v.bodyEnd), from = v.monCam ? v.monCam.at(-1) : { c: v.hv, res: v.lastRes };
-    c = slerp(from.c, v.eCam.c, k); res = mixRes(from.res, v.eCam.res, k); off = -250 * k; flat = k;
+    const k = smooth(0, 1.55, t - v.bodyEnd);
+    c = slerp(v.hv, v.eCam.c, k); res = mixRes(v.lastRes, v.eCam.res, k); off = -250 * k; flat = k;
   }
   return { c, ll: unvec(c), res, pitch: pitchFor(res) * (1 - flat), bearing: 9 * Math.sin(t * .42) * smooth(0, 1, (t - v.open + .8)) * (1 - flat), off };
 }
@@ -945,7 +954,7 @@ function clipped([x0, y0], [x1, y1]) {
   return [x0 + a * dx, y0 + a * dy, x0 + b * dx, y0 + b * dy, a > 0, b < 1];
 }
 function drawRoute(rec, upto, a, style) { // style: 2 glowing, 1 medium, 0 thin
-  const T = rec.track, P = T.P, close = style && cam.res < 2200;
+  const T = rec.track, P = T.P, close = style && cam.res < 2200; if (P.length < 2) return;
   // Dashes keep their place on the map. Seen from farther away they join into longer ones, so they never look like a solid line.
   const far = T.dash ? Math.max(0, Math.log2(.045 * cam.res / T.dash)) : 0, k = 2 ** Math.floor(far), mix = smooth(.3, .7, far % 1);
   // The pattern is the same from both ends, so the way back never fills the spaces of the way out
@@ -1057,7 +1066,7 @@ function drawLocal(v, x) {
   const tags = [], named = new Set(), late = v.night ? smooth(v.night.from, v.night.from + .05, x) : 0, dark = late * (1 - smooth(v.tail, 1, x)), out = 1 - .78 * smooth(v.tail, 1, x); let icon = null, now = null, km = 0;
   if (dark > 0) { ctx.globalAlpha = .66 * dark; ctx.fillStyle = '#040a22'; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
   const day = (1 - .62 * late) * out;
-  for (const l of v.L) { const st = l.still ?? l.b, k = smooth(st, st + .04, x); if (k <= 0) continue; for (const o of l.also) drawRoute(o, Infinity, .4 * k * (l.pl.night ? out : day), 0); if (l.still != null) drawRoute(l, Infinity, .55 * k * day, 0); }
+  for (const l of v.L) { const k = smooth(l.b, l.b + .04, x); if (k > 0) for (const o of l.also) drawRoute(o, Infinity, .4 * k * (l.pl.night ? out : day), 0); }
   for (const l of v.order) {
     if (x < l.a) break; const live = x < l.b, u = clamp((x - l.a) / (l.b - l.a), 0, 1), s = l.track.len * smooth(0, 1, u), nl = l.pl.night; if (live) now = l; km = l.km0 + s;
     if (live) drawRoute(l, s, 1, 2);
@@ -1113,18 +1122,20 @@ function drawFrame(t) {
     else { km = v.lapKm; const f = .22 * (1 - smooth(350, 800, cam.res)); if (f > .01) for (const l of v.L) drawRoute(l, Infinity, f, 0); }
   }
   // Finished trips stay faint, the current one glows
+  const many = v.T.length > 15, inSight = r => cam.res > 3000 || Math.acos(clamp(dot(r.ring.c, cam.c), -1, 1)) - r.ring.r < cam.res * 3600 / (EARTH * 1000);
   for (const r of v.T) if (t >= r.t1) {
-    drawRoute(r, Infinity, lerp(.4, 1, all), all > .02 || t < r.t1 + .15 ? 2 : 0); km = r.km0 + r.t.km;
+    km = r.km0 + r.t.km; if (!inSight(r)) continue; const fresh = t < r.t1 + .15;
+    drawRoute(fresh ? r : r.done, Infinity, lerp(many ? .3 : .4, 1, all), fresh ? 2 : all > .02 ? many ? 1 : 2 : 0);
     if (town > 0) { for (const m of r.main.values()) for (const o of [m.tour, ...m.more || []]) if (o) drawRoute(o, Infinity, .4 * town, 0); for (const a of r.side.values()) for (const o of a) drawRoute(o, Infinity, .4 * town, 0); }
   }
   const seg = t >= v.locEnd && t < v.bodyEnd ? v.segs.find(s => t < s.t1) : null;
   if (seg) {
-    const { rec, g } = seg, u = clamp((t - seg.t0) / (seg.t1 - seg.t0), 0, 1), moving = seg.type === 'go', gs = moving ? segS(seg, u) : g.tr.len, s = g.s0 + gs, before = v.segs[v.segs.indexOf(seg) - 1];
+    const { rec, g } = seg, u = clamp((t - seg.t0) / (seg.t1 - seg.t0), 0, 1), moving = seg.type === 'go', gs = moving ? segS(seg, u) : g.tr.len, s = g.s0 + (g.ghost ? 0 : gs), before = v.segs[v.segs.indexOf(seg) - 1];
     const edge = smooth(rec.t0, rec.t0 + .2, t) * (1 - smooth(rec.t1 - .2, rec.t1, t)), span = g.tr.spans.find(x => gs <= x.s1 + 1e-6) || g.tr.spans.at(-1); let gone = Math.min(s, rec.track.len);
     // Round trips inside the towns passed so far
     if (town > 0) rec.t.nodes.forEach((n, i) => { const a = rec.side.get(n), k = a ? smooth(10, 130, (s - rec.stopS[i]) * 1000 / cam.res) : 0; if (k > 0) for (const o of a) drawRoute(o, Infinity, .7 * k * town * edge, 1); });
     for (const m of rec.main.values()) if (t >= m.t1) { for (const o of m.more || []) if (town > 0) drawRoute(o, Infinity, .7 * town * edge * smooth(m.t1 - .1, m.t1 + .2, t), 1); if (m.tour) { gone += m.tour.track.len; if (town > 0) { drawRoute(m.tour, Infinity, .85 * town * edge, 1); drawSpots(m.tour, Infinity, town * edge); } } }
-    drawRoute(rec, s, 1, 2);
+    if (s > 0) drawRoute(rec, s, 1, 2);
     if (!moving && seg.tour) {
       const T = seg.tour, ts = T.track.len * onTour(u); gone += ts; drawRoute(T, ts, 1, 2); drawSpots(T, ts, 1); icon = vehicle(T.track, ts, modeAt(T.track, ts), rec.color, .72 + .23 * (1 - smooth(0, .3, u) + smooth(.75, 1, u)), span.mode === 'plane' ? smooth(0, .15, t - seg.t0) : 1);
     } else if (!g.ghost) {
@@ -1142,19 +1153,6 @@ function drawFrame(t) {
       const a = m ? lab(m) : 0; tags.push({ name: n.name, x: p[0], y: p[1], color: rec.color, a: edge * (m ? smooth(off(m) + .1, off(m) + .35, t) : smooth(10, 130, px)) });
       if (a > 0) { tags.push({ x: p[0], y: p[1], color: rec.color, a: a * edge }); const nights = m.stop.b - m.stop.a; label = [m.stop.name, nights > 0 ? nights + (nights === 1 ? ' night' : ' nights') : '', ...p, rec.color, a * edge, smooth(m.t0 - .12, m.t0 + .15, t)]; }
     });
-  }
-  if (v.M.length && t >= v.m0) { // every other trip, one vehicle at a time
-    const x = (t - v.m0) / v.montage; let now = null, u = 0;
-    for (const m of v.M) {
-      const still = m.still != null, k = still ? smooth(m.still, m.still + .03, x) : m.b <= x ? 1 : 0; if (!still && x >= m.a && x < m.b) now = m; if (k <= 0) continue;
-      km += m.km * k; drawRoute(m, Infinity, .85 * k, all > .02 ? 1 : 0); if (town > 0) for (const o of m.tours) drawRoute(o, Infinity, .7 * k * town, 0);
-    }
-    if (now) {
-      u = smooth(0, 1, (x - now.a) / (now.b - now.a)); const s = now.track.len * u, sp = now.track.spans.find(q => s <= q.s1) || now.track.spans.at(-1); km += now.km * u;
-      drawRoute(now, s, 1, 2); icon = vehicle(now.track, s, sp.mode, now.color, .95, 1);
-      for (const n of now.t.nodes) if (!n.home) { const q = now.track.P.reduce((b, q) => dot(q.v, vec(n.p)) > dot(b.v, vec(n.p)) ? q : b), p = project(q.v); if (p && s >= q.s) tags.push({ x: p[0], y: p[1], color: now.color, a: smooth(0, now.track.len * .04, s - q.s) }); }
-    }
-    const h = now || (x < .5 ? v.pick[0] : v.pick.at(-1)); header = { date: h.when, both: 1, town: h.t.name, a: now ? clamp((x - now.a) * v.montage / .1, .25, 1) : 1 };
   }
   if (tags.length) drawTags(tags.reverse(), 36, label ? [{ cx: label[2], cy: clamp(label[3] - 202, 480, 1300) + 59, w: 420, h: 150, a: label[5] }] : []);
   if (icon) drawIcon(...icon);
@@ -1199,10 +1197,20 @@ async function drawSettled(t, stop, limit = 45000, strict = false) { // draw, wa
 let mbLib; const mb = () => mbLib ||= import('https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.mjs').catch(() => { mbLib = null; throw new UserError('The video library did not load. Check your internet connection and try again.'); });
 const quality = m => new m.Quality({ bitrate: 20e6 });
 async function canEncode(codec) { const m = await mb(); return typeof VideoEncoder !== 'undefined' && m.canEncodeVideo(codec, { width: W, height: H, frameRate: FPS, quality: quality(m) }); }
+// The finished part of the file goes to the browser piece by piece, so a long video needs little memory. A few bytes near the start are written again at the end.
+function fileInPieces() {
+  const P = []; let size = 0; const add = b => { P.push({ at: size, blob: new Blob([b]) }); size += P.at(-1).blob.size; };
+  const write = ({ data, position: a }) => {
+    if (a > size) add(new Uint8Array(a - size)); const old = Math.min(data.length, size - a);
+    if (old > 0) for (const p of P) { const x = Math.max(a, p.at), y = Math.min(a + old, p.at + p.blob.size); if (x < y) p.blob = new Blob([p.blob.slice(0, x - p.at), data.subarray(x - a, y - a), p.blob.slice(y - p.at)]); }
+    if (old < data.length) add(data.subarray(old));
+  };
+  return { stream: new WritableStream({ write }), file: type => new Blob(P.map(p => p.blob), { type }) };
+}
 async function exportVideo(codec, onProgress, stop) {
-  const m = await mb(), mp4 = codec === 'avc', out = new m.Output({ format: mp4 ? new m.Mp4OutputFormat({ fastStart: 'in-memory' }) : new m.WebMOutputFormat(), target: new m.BufferTarget() });
-  const src = new m.CanvasSource(view, { codec, quality: quality(m), keyFrameInterval: 1 }); out.addVideoTrack(src, { frameRate: FPS });
-  tileFails = rebuilds = 0; exporting = true; setMapScale(1); const N = Math.round(video.D * FPS);
+  const m = await mb(), mp4 = codec === 'avc', N = Math.round(video.D * FPS), pieces = fileInPieces(), out = new m.Output({ format: mp4 ? new m.Mp4OutputFormat({ fastStart: 'reserve' }) : new m.WebMOutputFormat(), target: new m.StreamTarget(pieces.stream, { chunked: true, chunkSize: 2 ** 22 }) });
+  const src = new m.CanvasSource(view, { codec, quality: quality(m), keyFrameInterval: 1 }); out.addVideoTrack(src, { frameRate: FPS, maximumPacketCount: N });
+  tileFails = rebuilds = 0; exporting = true; setMapScale(1);
   try {
     await out.start();
     aheadTo = 0;
@@ -1214,7 +1222,7 @@ async function exportVideo(codec, onProgress, stop) {
     await out.finalize();
   } catch (e) { if (out.state !== 'finalized' && out.state !== 'canceled') await out.cancel().catch(() => {}); throw e; }
   finally { exporting = false; dropAhead(); }
-  return { blob: new Blob([out.target.buffer], { type: mp4 ? 'video/mp4' : 'video/webm' }), ext: mp4 ? 'mp4' : 'webm', fails: tileFails };
+  return { blob: pieces.file(mp4 ? 'video/mp4' : 'video/webm'), ext: mp4 ? 'mp4' : 'webm', fails: tileFails };
 }
 
 /* ============ 13. Page ============ */
@@ -1222,7 +1230,9 @@ const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"
 const say = (el, s, kind = 'ok') => { el.className = 'msg ' + kind; el.textContent = s; };
 const nextPaint = () => new Promise(r => setTimeout(r, 30));
 const MODES = { car: 'Car', bus: 'Bus', moto: 'Motorcycle', bike: 'Bicycle', walk: 'On foot', train: 'Train', boat: 'Boat', plane: 'Plane', other: 'Not recorded' };
-let data = null, home = null, found = null, trips = [], local = null, openRow = null, busy = null, playing = 0, now = 0;
+let data = null, home = null, found = null, trips = [], local = null, openRow = null, busy = null, playing = 0, now = 0, span = null, guess = '', lenTell = '';
+const setHome = t => { $('home').value = guess = t ? `${t.name}, ${t.country}` : ''; $('home').town = t || null; };
+const ask = (s, id) => { $('askMsg').textContent = s; if (id) $(id).focus(); };
 
 function cityBox(input, onPick) {
   const box = input.closest('.ac'), ul = document.createElement('ul'); ul.className = 'hide'; box.append(ul); let list = [], at = 0;
@@ -1235,7 +1245,7 @@ function cityBox(input, onPick) {
 }
 
 async function loadTexts(texts) {
-  if (busy) return; stopPlay(); $('optSec').classList.add('hide'); $('tripSec').classList.add('hide'); trips = []; video = null; refresh();
+  if (busy) return; stopPlay(); $('optSec').classList.add('hide'); $('tripSec').classList.add('hide'); trips = []; data = found = local = null; ask(''); refresh();
   say($('fileMsg'), 'Reading…'); await nextPaint();
   try {
     await townsReady; const all = { visits: [], moves: [], pts: [] }; let fmt, short = false;
@@ -1245,52 +1255,82 @@ async function loadTexts(texts) {
       for (const k of ['visits', 'moves', 'pts']) for (const x of d[k]) all[k].push(x);
     }
     data = cleanData(all); if (!data.pts.length) throw new UserError('No usable locations were left after cleaning the GPS data.');
-    const a = data.pts[0], b = data.pts.at(-1); $('from').value = dayStr(localDay(a.t, a.off)); $('to').value = dayStr(localDay(b.t, b.off));
-    home = suggestHome(data); $('show').value = $('quiet').value = '';
-    $('home').value = home ? `${home.name}, ${home.country}` : ''; $('home').town = home;
-    $('homeHint').textContent = home ? 'Home city is suggested from your file. Change it if it is wrong. Trips are drawn from the city centre, never from your address.' : 'Pick your home city.';
+    const a = data.pts[0], b = data.pts.at(-1); span = [localDay(a.t, a.off), localDay(b.t, b.off)];
+    const town = suggestHome(data); setHome(town); $('show').value = $('quiet').value = '';
+    $('homeHint').textContent = town ? 'Home city is suggested from your file. Change it if it is wrong. Trips are drawn from the city centre, never from your address.' : 'Pick your home city.';
     say($('fileMsg'), `${FORMAT_NAME[fmt]} file read: ${data.visits.length.toLocaleString()} visits and ${data.pts.length.toLocaleString()} points. Removed ${data.removed.toLocaleString()} bad GPS points.${short ? ` This file is cut off: its end is missing, so trips after ${niceDate(localDay(b.t, b.off))} are not included. Export or copy it again to get the rest.` : ''}`, short ? 'warn' : 'ok');
-    $('optSec').classList.remove('hide'); if (home) await find();
+    askDates(); idleDraw();
   } catch (e) { data = null; if (!(e instanceof UserError)) console.error(e); say($('fileMsg'), e instanceof UserError ? e.message : 'This file could not be read: ' + e.message, 'err'); }
 }
+// The app asks which dates the video should cover. No trips are listed and no video is made before that.
+function askDates() {
+  const [a, b] = span, year = d => new Date(d * 864e5).getUTCFullYear(), has = new Set([...new Set(data.pts.map(q => localDay(q.t, q.off)))].map(d => dayStr(d).slice(0, 7))), opts = [['All dates', a, b]];
+  const add = (name, y, m0, m1) => { const x = Date.UTC(y, m0, 1) / 864e5, z = Date.UTC(y, m1 + 1, 1) / 864e5 - 1; for (let m = m0; m <= m1; m++) if (has.has(dayStr(Date.UTC(y, m, 1) / 864e5).slice(0, 7))) { opts.push([name, Math.max(a, x), Math.min(b, z)]); return; } };
+  if (year(a) < year(b)) for (let y = year(b); y >= year(a); y--) add(String(y), y, 0, 11);
+  else if (has.size > 1) for (let m = 11; m >= 0; m--) add(new Date(Date.UTC(year(a), m, 1)).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }), year(a), m, m);
+  $('spanTxt').textContent = `Your Timeline covers ${niceDate(a)} to ${niceDate(b)}. The video shows every trip within the dates you choose.`;
+  $('quick').innerHTML = opts.map(([n, x, z]) => `<button data-from="${dayStr(x)}" data-to="${dayStr(z)}" aria-pressed="false">${n}</button>`).join('');
+  for (const id of ['from', 'to']) { $(id).value = ''; $(id).min = dayStr(a); $(id).max = dayStr(b); }
+  $('optSec').classList.remove('hide'); $('optSec').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); $('quick').firstElementChild.focus({ preventScroll: true });
+}
 async function find() {
-  if (busy) return; home = $('home').town || searchTowns($('home').value, 1)[0]; if (!home) { say($('tripMsg'), ''); $('homeHint').textContent = 'Pick your home city from the list.'; $('home').focus(); return; }
-  $('home').town = home; $('home').value = `${home.name}, ${home.country}`;
-  const a = $('from').value, b = $('to').value, min = clamp(+$('min').value || 40, 5, 2000); $('min').value = min;
-  if (!a || !b || a > b) { $('homeHint').textContent = 'Check the dates: "From" must be before "To".'; return; }
+  if (busy || !data) return; const a = $('from').value, b = $('to').value, from = strDay(a), to = strDay(b);
+  if (!a || !b) return ask('Choose the dates first: click one of the buttons above, or fill in "From" and "To".', a ? 'to' : 'from');
+  if (from > to) return ask('Check the dates: "From" must be before "To".', 'from');
+  if (to < span[0] || from > span[1]) return ask(`Your Timeline has nothing in these dates. It covers ${niceDate(span[0])} to ${niceDate(span[1])}.`, 'from');
+  if ($('home').value === guess) setHome(suggestHome(data, from, to)); // people move, so the suggestion follows the dates
+  const town = $('home').town || searchTowns($('home').value, 1)[0]; if (!town) return ask('Pick your home city from the list.', 'home');
+  home = $('home').town = town; const own = `${home.name}, ${home.country}`; if ($('home').value === guess) guess = own; $('home').value = own;
+  const min = clamp(+$('min').value || 40, 5, 2000); $('min').value = min; ask('');
   const places = [...parsePlaces($('show').value, false), ...parsePlaces($('quiet').value, true)], bad = places.filter(p => p.bad).map(p => p.bad);
   $('placeMsg').textContent = bad.length ? `Not found: ${bad.join(', ')}. Add coordinates after the name, like "My place 45.907, 6.390".` : '';
-  stopPlay(); found = findTrips(data, home, strDay(a), strDay(b), min, places); local = found.local; trips = found.trips; openRow = null; now = 0;
-  $('tripSec').classList.remove('hide'); tripNote(); refresh();
+  stopPlay(); found = findTrips(data, home, from, to, min, places); found.from = from; found.to = to; local = found.local; trips = found.trips; openRow = null; now = 0; lenTell = '';
+  for (const q of $('quick').children) q.setAttribute('aria-pressed', q.dataset.from === a && q.dataset.to === b);
+  $('tripSec').classList.remove('hide'); $('shortMsg').classList.add('hide'); tripNote(); refresh(); setTimeout(shorter, 80, found, min, places);
+}
+// Trips under the minimum distance are left out, but never silently
+function shorter(f, min, places) {
+  if (found !== f || min <= 5) return; if (busy) { setTimeout(shorter, 1000, f, min, places); return; } const n = findTrips(data, home, f.from, f.to, 5, places).trips.length - f.trips.length; if (n < 1) return;
+  $('shortTxt').textContent = `${n.toLocaleString()} shorter ${n === 1 ? 'trip stayed' : 'trips stayed'} closer than ${min} km to the centre of ${home.name}, so ${n === 1 ? 'it is' : 'they are'} not in the video.`; $('shortAdd').textContent = n === 1 ? 'Add it' : 'Add them'; $('shortMsg').classList.remove('hide');
 }
 function tripNote() {
   const bits = [], fl = trips.filter(t => t.legs.some(l => l.flag)).length;
-  if (!trips.length && !local?.places.length) bits.push('No trips found. Check the home city and dates, or lower the minimum distance.');
+  if (found.lost) bits.push(`Your Timeline has no record near ${home.name}. Check the home city.`);
+  else if (!trips.length && !local?.places.length) bits.push(`No trips found from ${niceDate(found.from)} to ${niceDate(found.to)}. Choose other dates, check the home city or lower the minimum distance.`);
+  const cut = trips.filter(t => t.openStart === 'dates' || t.openEnd === 'dates').length;
   if (fl) bits.push(`${fl} ${fl === 1 ? 'trip has' : 'trips have'} a likely missing flight. Open the highlighted trip to check it.`);
-  if (found.early != null) bits.push(`Your Timeline starts while you are away from home. That time, until ${niceDate(found.early)}, is left out.`);
-  if (trips.some(t => t.openEnd)) bits.push('Where no way home was recorded, the trip ends at its last recorded place.');
-  if (found.zones.length) bits.push(`${found.zones.length} home, work or routine ${found.zones.length === 1 ? 'place' : 'places'} outside the city hidden${found.hiddenTrips ? `, along with ${found.hiddenTrips} ${found.hiddenTrips === 1 ? 'outing' : 'outings'} that only went there` : ''}.`);
+  if (cut) bits.push(`${cut} ${cut === 1 ? 'trip began before your dates or went' : 'trips began before your dates or went'} on after them. The video shows the part within your dates.`);
+  if (trips.some(t => t.openStart === 'file')) bits.push('Where no way out was recorded, the trip starts at its first recorded place.');
+  if (trips.some(t => t.openEnd === 'file')) bits.push('Where no way home was recorded, the trip ends at its last recorded place.');
+  const often = new Set(found.often.flatMap(o => [...o.trips])).size, rest = found.hiddenTrips - often, z = found.zones.length;
+  if (z) bits.push(`${z} home, work or routine ${z === 1 ? 'place outside the city is' : 'places outside the city are'} hidden${rest ? `, along with ${rest} ${rest === 1 ? 'outing' : 'outings'} that only went there` : ''}.`);
+  // Whole trips are missing because of the privacy rule: name the places, so that you can decide
+  $('oftenMsg').classList.toggle('hide', !often); $('oftenTxt').textContent = `${often.toLocaleString()} ${often === 1 ? 'trip is' : 'trips are'} not in the video, because you go to ${found.often.length === 1 ? 'this place' : 'these places'} often. Show ${often === 1 ? 'it' : 'them'} anyway:`;
+  $('oftenBtn').innerHTML = found.often.slice(0, 8).map((o, i) => `<button data-i="${i}">${esc(o.name)}: ${o.trips.size} ${o.trips.size === 1 ? 'trip' : 'trips'}</button>`).join('') + (found.often.length > 1 ? `<button data-i="all">Show all ${found.often.length} places</button>` : '');
+  if (trips.some(t => t.days > 60)) bits.push('A trip of more than two months can mean that you lived there. For a video of that time, choose those dates and that home city.');
   say($('tripMsg'), bits.join(' '), fl || !trips.length && !local?.places.length ? 'warn' : 'ok');
 }
 function renderRows() {
   const order = trips.filter(t => t.on).sort((a, b) => a.d0 - b.d0 || a.id - b.id);
-  trips.sort((a, b) => a.d0 - b.d0 || a.id - b.id); $('tripHead').textContent = `Trips (${order.length} of ${trips.length} used)`;
+  trips.sort((a, b) => a.d0 - b.d0 || a.id - b.id); $('tripHead').textContent = `Trips (${order.length} of ${trips.length} in the video)`;
   const nameOf = n => n.home ? home.name : n.name, sel = (m, attr, lab) => `<select ${attr} aria-label="${lab}">${Object.entries(MODES).map(([k, n]) => `<option value="${k}" ${k === m ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   const note = l => { // where a leg does not come from the Timeline, or only in part
     const by = l.hand ? 'Added by hand. ' : l.was && l.was !== l.mode ? `Changed by hand. Timeline: ${MODES[l.was].toLowerCase()}. ` : '', gap = l.gap ? `${by ? '' : l.hidden ? 'The route passes a hidden place. ' : `No route was recorded for ${fmtKm(l.gap)} km. `}The video shows a dashed line${l.gap < l.km * .99 ? ' there' : ''}.` : '';
     return by || gap ? `<span class="small soft" style="grid-column:1/-1">${by}${gap}</span>` : '';
   };
   $('rows').innerHTML = trips.map(t => {
-    const S = t.nodes.filter(n => !n.home), ms = [...new Set(t.legs.map(l => l.mode))], flag = t.legs.some(l => l.flag), gap = sum(t.legs.map(l => l.gap)), op = openRow === t.id, col = t.on ? tripColor(order.indexOf(t)) : '#c5cfcc';
-    let h = `<tr data-id="${t.id}" class="${t.on ? '' : 'off'}"><td><input type="checkbox" data-f="on" ${t.on ? 'checked' : ''} aria-label="Use ${esc(t.name)}"></td><td><input type="checkbox" data-f="scene" aria-label="Full scene for ${esc(t.name)}"></td>
+    const S = t.nodes.filter(n => !n.home), ms = [...new Set(t.legs.filter(l => !l.ghost).map(l => l.mode))], flag = t.legs.some(l => l.flag), gap = sum(t.legs.map(l => l.gap)), op = openRow === t.id, col = t.on ? tripColor(order.indexOf(t)) : '#c5cfcc';
+    let h = `<tr data-id="${t.id}" class="${t.on ? '' : 'off'}"><td><input type="checkbox" data-f="on" ${t.on ? 'checked' : ''} aria-label="Use ${esc(t.name)}"></td>
       <td class="nm"><div class="nmw"><span class="sw" style="background:${col}"></span><input data-f="name" value="${esc(t.name)}" aria-label="Trip name" maxlength="50"></div></td>
       <td><input type="date" data-f="d0" value="${dayStr(t.d0)}" aria-label="Start date"><br><input type="date" data-f="d1" value="${dayStr(t.d1)}" aria-label="End date" style="margin-top:4px"></td>
-      <td class="small">${esc(S.map(s => s.name).join(', '))}</td><td class="small">${ms.map(m => MODES[m]).join(', ')}${flag ? '<br><span class="badge">Missing flight?</span>' : ''}${gap >= 1 ? `<br><span class="soft">${fmtKm(gap)} km dashed</span>` : ''}${t.legs.some(l => l.hand) ? '<br><span class="soft">Leg added by hand</span>' : ''}</td>
+      <td class="small">${esc(S.map(s => s.name).join(', '))}</td><td class="small">${ms.map(m => MODES[m]).join(', ') || MODES.other}${flag ? '<br><span class="badge">Missing flight?</span>' : ''}${gap >= 1 ? `<br><span class="soft">${fmtKm(gap)} km dashed</span>` : ''}${t.legs.some(l => l.hand) ? '<br><span class="soft">Leg added by hand</span>' : ''}</td>
       <td class="num"><input type="number" min="0" data-f="km" value="${t.km}" aria-label="Kilometres">${t.km === t.kmFile ? '' : `<br><span class="small soft">Calculated: ${fmtKm(t.kmFile)}</span>`}</td><td><button data-a="open" aria-expanded="${op}">${op ? 'Close' : 'Edit legs'}</button></td></tr>`;
-    if (op) h += `<tr data-id="${t.id}"><td colspan="8"><div class="legs">${t.legs.map((l, i) => {
+    if (op) h += `<tr data-id="${t.id}"><td colspan="7"><div class="legs">${t.legs.map((l, i) => {
       const A = t.nodes[i], B = t.nodes[i + 1], nm = (n, k) => n.home ? `<span class="soft">${esc(home.name)} (home)</span>` : `<input data-f="stop" data-i="${k}" value="${esc(n.name)}" aria-label="Stop name" maxlength="40">`;
+      if (l.ghost) return `<div class="leg"><span class="soft">Start</span><span></span><span>${nm(B, 1)}</span><span></span><span></span><span>${S.length > 1 ? '<button class="link" data-a="del" data-i="1">Remove</button>' : ''}</span>
+        <span class="small soft" style="grid-column:1/-1">${t.openStart === 'dates' ? `This trip began before your dates, so the video shows it from ${esc(B.name)} on.` : `No way out was recorded, so the trip starts in ${esc(B.name)}. <button class="link" data-a="wayout">Add the way out</button>`}</span></div>`;
       return `<div class="leg ${l.flag ? 'flag' : ''}"><span>${i ? esc(A.name) : nm(A, i)}</span><span aria-label="to">→</span><span>${nm(B, i + 1)}</span>${sel(l.mode, `data-f="mode" data-i="${i}"`, 'Transport')}<span class="km">${fmtKm(l.km)} km</span><span>${(B.home ? B.hand : S.length > 1) ? `<button class="link" data-a="del" data-i="${i + 1}">Remove</button>` : ''}</span>
-        ${B.tour ? `<span class="small soft" style="grid-column:1/-1">Round trips in ${esc(B.name)}: ${fmtKm(B.tour.km)} km</span>` : ''}${l.flag ? `<span class="small" style="grid-column:1/-1;color:var(--warn)">Nothing was recorded here, but the distance and time suggest a flight. The video shows a dashed line. <button class="link" data-a="okflight" data-i="${i}">It was a flight</button></span>` : note(l)}</div>`; }).join('')}${t.nodes.at(-1).home ? '' : `<div class="leg"><span class="small soft" style="grid-column:1/-1">No way home was recorded, so the trip ends in ${esc(t.nodes.at(-1).name)}. <button class="link" data-a="wayhome">Add the way home</button></span></div>`}
+        ${B.tour ? `<span class="small soft" style="grid-column:1/-1">Round trips in ${esc(B.name)}: ${fmtKm(B.tour.km)} km</span>` : ''}${l.flag ? `<span class="small" style="grid-column:1/-1;color:var(--warn)">Nothing was recorded here, but the distance and time suggest a flight. The video shows a dashed line. <button class="link" data-a="okflight" data-i="${i}">It was a flight</button></span>` : note(l)}${l.out ? '<span style="grid-column:1/-1"><button class="link small" data-a="delout">Remove this leg</button></span>' : ''}</div>`; }).join('')}${t.nodes.at(-1).home ? '' : `<div class="leg"><span class="small soft" style="grid-column:1/-1">${t.openEnd === 'dates' ? `This trip went on after your dates, so the video shows it up to ${esc(t.nodes.at(-1).name)}.` : `No way home was recorded, so the trip ends in ${esc(t.nodes.at(-1).name)}. <button class="link" data-a="wayhome">Add the way home</button>`}</span></div>`}
       ${t.legs.some(l => l.blank || l.hand) ? `<div class="addleg"><label class="f">Add a leg where nothing was recorded<select id="alAfter">${t.legs.map((l, i) => l.blank || l.hand ? `<option value="${i}">${esc(nameOf(t.nodes[i]))} → ${esc(nameOf(t.nodes[i + 1]))}</option>` : '').join('')}</select></label>
         <div class="ac"><label class="f">Going to<input id="alTown" autocomplete="off" placeholder="Town"></label></div><label class="f">Transport${sel('plane', 'id="alMode"', 'Transport')}</label><button data-a="addleg">Add leg</button></div>` : ''}</div></td></tr>`;
     return h;
@@ -1299,23 +1339,27 @@ function renderRows() {
   if (L) { $('localOn').checked = L.on; $('localTxt').textContent = `Local travel: ${L.trips.toLocaleString()} short trips. The video drives each different round trip once and counts its km once. ${[...new Set(L.places.flatMap(p => p.spots.map(s => s.name).filter(Boolean)))].join(', ') || 'No places'} shown by name. ${L.places.filter(p => !p.name).length} other round trips shown as tracks only.`; }
   if (local?.blocked.length && !$('placeMsg').textContent) $('placeMsg').textContent = `Still hidden, because home or work is less than 3 km away: ${local.blocked.join(', ')}.`;
   if ($('alTown')) cityBox($('alTown'));
-  markScenes();
 }
-function markScenes() { for (const b of document.querySelectorAll('[data-f=scene]')) { const t = trips.find(x => x.id === +b.closest('tr').dataset.id); b.checked = !!video?.scenes.has(t); b.disabled = !t.on; } }
+const niceTime = s => s < 60 ? `${s} seconds` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s / 60} ${s === 60 ? 'minute' : 'minutes'}`;
 let redrawTimer;
 function refresh(rows = true) { if (rows) renderRows(); rebuild(); }
 function rebuild() {
   const any = home && (trips.some(t => t.on) || local?.on && local.places.length); stopPlay();
-  video = any ? buildVideo(trips, home, { len: +$('len').value, title: $('title').value.trim(), endText: $('endText').value.trim(), dates: $('dates').checked }, local) : null;
-  markScenes();
+  const len = $('len'), want = +len.value;
+  video = any ? buildVideo(trips, home, { len: want, title: $('title').value.trim(), endText: $('endText').value.trim(), dates: $('dates').checked }, local) : null;
+  // Every trip stays in, so lengths that are too short for all of them cannot be chosen
+  if (video && want && video.D !== want) { len.value = '0'; lenTell = `${niceTime(want)[0].toUpperCase() + niceTime(want).slice(1)} is too short to show every trip, so the length is now automatic.`; }
+  for (const o of len.options) { const n = +o.value; o.disabled = !!video && !!n && !video.time.fits(n); o.textContent = n ? niceTime(n) + (o.disabled ? ' (too short for all trips)' : '') : video ? `Automatic: ${niceTime(video.time.auto)}` : 'Automatic'; }
+  const n = video?.T.length || 0, each = n && sum(video.T.map(r => r.t1 - r.t0)) / n;
+  $('lenNote').textContent = !video ? '' : [n > 1 ? `${n} trips, each with its own full scene.` : '', n && each < 2.4 ? `At this length a trip gets about ${each.toFixed(1)} seconds. Automatic is calmer.` : '', video.D > 180 ? 'Exporting a video this long takes a long time. For a shorter one, choose fewer dates or untick trips.' : ''].filter(Boolean).join(' ');
   $('play').disabled = $('replay').disabled = $('export').disabled = $('scrub').disabled = !any || !!busy;
-  if (any && !busy) say($('vidMsg'), video.T.length && video.perTrip < 1.6 ? `Each full scene gets only ${video.perTrip.toFixed(1)} seconds. Choose a longer video or untick some scenes for a calmer pace.` : '', 'warn');
+  if (any && !busy) say($('vidMsg'), lenTell, 'warn');
   clearTimeout(redrawTimer); redrawTimer = setTimeout(idleDraw, 60);
 }
 let idleToken = 0;
 async function idleDraw() { // paused picture, sharpened as tiles arrive
   const id = ++idleToken; if (busy || playing) return;
-  if (!video) { newPicture(); text('Your video preview', W / 2, 930, 84, { color: '#c9d8d5' }); text('Choose a file to start', W / 2, 1000, 48, { color: '#8fa39e' }); addInk(); return; }
+  if (!video) { newPicture(); text('Your video preview', W / 2, 930, 84, { color: '#c9d8d5' }); text(!data ? 'Choose a file to start' : !found ? 'Choose the dates' : 'No trips to show yet', W / 2, 1000, 48, { color: '#8fa39e' }); addInk(); return; }
   let up = false; const ready = mapReady.then(() => { up = true; }); await Promise.race([ready, sleep(250)]).catch(() => {});
   if (!up && id === idleToken) { newPicture(); text('Loading the map…', W / 2, 960, 84, { color: '#c9d8d5' }); addInk(); }
   try { await ready; } catch (e) { say($('vidMsg'), e.message, 'err'); return; }
@@ -1325,7 +1369,6 @@ async function idleDraw() { // paused picture, sharpened as tiles arrive
 $('rows').addEventListener('change', e => {
   const el = e.target, t = trips.find(x => x.id === +el.closest('tr').dataset.id), f = el.dataset.f; if (!t || !f) return;
   if (f === 'on') t.on = el.checked;
-  if (f === 'scene') { if (el.checked && trips.filter(x => x.on && x.pin).length >= 8) { el.checked = false; say($('vidMsg'), 'Eight trips can have a full scene. Untick one first.', 'warn'); return; } t.pin = el.checked; rebuild(); return; }
   if (f === 'name') t.name = el.value.trim() || 'Trip';
   if (f === 'km') t.km = Math.max(0, Math.round(+el.value || 0));
   if ((f === 'd0' || f === 'd1') && el.value) { t[f] = strDay(el.value); if (t.d1 < t.d0) t[f === 'd0' ? 'd1' : 'd0'] = t[f]; const n = t.d1 - t.d0; for (const x of t.nodes) { x.a = t.days ? Math.round(x.a * n / t.days) : x.home && x === t.nodes[0] ? 0 : n; x.b = t.days ? Math.round(x.b * n / t.days) : x === t.nodes[0] ? 0 : n; } t.days = n; }
@@ -1337,12 +1380,15 @@ $('rows').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const t = trips.find(x => x.id === +b.closest('tr').dataset.id), i = +b.dataset.i;
   if (b.dataset.a === 'open') { openRow = openRow === t.id ? null : t.id; renderRows(); return; }
   if (b.dataset.a === 'okflight') { const l = t.legs[i]; l.was ??= l.mode; for (const p of l.parts) if (p.flag) toFlight(p); legSum(l); finishTrip(t); }
-  if (b.dataset.a === 'wayhome') { const A = t.nodes.at(-1), n = t.d1 - t.d0, B = { ...t.nodes[0], t0: A.t1 + 1, t1: A.t1 + 1, a: n, b: n, hand: true }; t.nodes.push(B); t.legs.push(Object.assign(directLeg(A, B, 'other'), { hand: true })); t.openEnd = false; finishTrip(t); }
-  if (b.dataset.a === 'del') {
+  if (b.dataset.a === 'wayhome') { const A = t.nodes.at(-1), n = t.d1 - t.d0, B = { ...t.nodes[0], t0: A.t1 + 1, t1: A.t1 + 1, a: n, b: n, hand: true }; t.nodes.push(B); t.legs.push(Object.assign(directLeg(A, B, 'other'), { hand: true })); t.openEnd = ''; finishTrip(t); }
+  if (b.dataset.a === 'wayout') { t.legs[0] = Object.assign(directLeg(t.nodes[0], t.nodes[1], 'other'), { hand: true, out: true }); t.openStart = ''; finishTrip(t); }
+  if (b.dataset.a === 'delout') { t.legs[0] = ghostLeg(); t.openStart = 'file'; finishTrip(t); }
+  if (b.dataset.a === 'del' && t.legs[i - 1].ghost) { t.nodes.splice(i, 1); t.legs.splice(i, 1); finishTrip(t); } // the trip then starts at the next place
+  else if (b.dataset.a === 'del') {
     const [x, y] = t.legs.splice(i - 1, 2), [gone] = t.nodes.splice(i, 1), A = t.nodes[i - 1], B = t.nodes[i], o = x.orig;
     // Without the stop that you added, the recorded leg comes back
     if (y) t.legs.splice(i - 1, 0, gone.hand && o && o === y.orig ? o.a === A && o.b === B ? o.leg : Object.assign(directLeg(A, B, y.mode), { hand: true, orig: o }) : legSum({ parts: [...x.parts, ...y.parts], hand: x.hand && y.hand, blank: x.blank || y.blank || x.hand || y.hand }));
-    t.openEnd = !t.nodes.at(-1).home; finishTrip(t);
+    t.openEnd = t.nodes.at(-1).home ? '' : t.openEnd || 'file'; finishTrip(t);
   }
   if (b.dataset.a === 'addleg') {
     const town = $('alTown').town || searchTowns($('alTown').value, 1)[0]; if (!town) { $('alTown').focus(); return; }
@@ -1357,18 +1403,23 @@ function insertStop(t, k, town, mode) {
 
 /* ---- preview ---- */
 function stopPlay() { playing = 0; $('play').textContent = 'Play'; }
-function setBusy(name, txt) { busy = name; $('prog').classList.toggle('hide', !name); if (txt) $('progTxt').textContent = txt; for (const id of ['play', 'replay', 'export', 'scrub']) $(id).disabled = !!name || !video; for (const id of ['title', 'endText', 'len', 'dates', 'find', 'pick']) $(id).disabled = !!name; document.querySelector('.tbl').inert = !!name; }
-let cancelled = false, warmed = null;
-async function warm() { // load the map tiles first, so playback is smooth
-  if (warmed === video) return true; cancelled = false; setBusy('warm', 'Loading map…'); setMapScale(.5); const v = video, step = .2, N = Math.ceil(v.D / step), until = performance.now() + Math.max(60, v.D) * 1000;
+function setBusy(name, txt) { busy = name; $('prog').classList.toggle('hide', !name); if (txt) $('progTxt').textContent = txt; for (const id of ['play', 'replay', 'export', 'scrub']) $(id).disabled = !!name || !video; for (const id of ['title', 'endText', 'len', 'dates', 'find', 'pick']) $(id).disabled = !!name; $('optSec').inert = $('tripSec').inert = !!name; }
+const BLOCK = 10; let cancelled = false, warmed = { v: null, ok: new Set(), skip: false };
+const cold = t => { const b = Math.floor(t / BLOCK); return !warmed.skip && b * BLOCK < video.D - .1 && !warmed.ok.has(b); };
+async function warm(from) { // load the map for the next minute first, so playback is smooth
+  if (warmed.v !== video) warmed = { v: video, ok: new Set(), skip: false };
+  if (!cold(from)) return; const v = video, mine = warmed, step = .2, todo = []; for (let b = Math.floor(from / BLOCK); b * BLOCK < v.D - .1 && todo.length < 6; b++) if (!mine.ok.has(b)) todo.push(b);
+  cancelled = false; setBusy('warm', 'Loading map…'); setMapScale(.5); const N = todo.length * BLOCK / step, until = performance.now() + 90000; let n = 0;
   $('cancel').textContent = 'Play now';
-  aheadTo = 0; for (let i = 0; i <= N && !cancelled && performance.now() < until; i++) { await lookAhead(i * step, step, () => cancelled); await drawSettled(Math.min(i * step, v.D - .01), () => cancelled, 15000); $('bar').value = i / N; $('progTxt').textContent = `Loading map… ${Math.round(100 * i / N)}%`; }
-  dropAhead(); $('cancel').textContent = 'Cancel'; setBusy(null); if (!cancelled) warmed = v; return true;
+  for (const b of todo) { aheadTo = 0; for (let i = 0; i < BLOCK / step && !cancelled && performance.now() < until; i++) { const t = Math.min(b * BLOCK + i * step, v.D - .01); if (t > b * BLOCK + (i - 1) * step) { await lookAhead(t, step, () => cancelled); await drawSettled(t, () => cancelled, 15000); } $('bar').value = ++n / N; $('progTxt').textContent = `Loading map… ${Math.round(100 * n / N)}%`; } mine.ok.add(b); }
+  dropAhead(); $('cancel').textContent = 'Cancel'; setBusy(null); if (cancelled) mine.skip = true; // "Play now" means: do not stop to load again
 }
 async function play(from) {
-  if (!video || busy) return; await mapReady; stopPlay(); await warm(); if (!video) return; setMapScale(.5); if (from >= video.D - .1) from = 0;
+  if (!video || busy) return; await mapReady; stopPlay(); if (from >= video.D - .1) from = 0;
+  if (mapLost()) try { await reviveMap(); } catch (e) { say($('vidMsg'), e.message, 'err'); return; } // the graphics card can drop the map while it plays
+  if (!video || busy) return; await warm(from); if (!video) return; setMapScale(.5);
   const id = playing = Math.random(), v = video; $('play').textContent = 'Pause'; const t0 = performance.now() - from * 1000;
-  const tick = () => { if (playing !== id || video !== v) return; if (mapLost()) { stopPlay(); return play(now); } now = (performance.now() - t0) / 1000; const end = now >= v.D; if (end) now = v.D - 1 / FPS; drawFrame(now); $('scrub').value = now / v.D * 1000; if (end) { stopPlay(); idleDraw(); } else requestAnimationFrame(tick); };
+  const tick = () => { if (playing !== id || video !== v) return; if (mapLost()) { stopPlay(); return play(now); } now = (performance.now() - t0) / 1000; const end = now >= v.D; if (!end && cold(now)) { stopPlay(); return play(now); } if (end) now = v.D - 1 / FPS; drawFrame(now); $('scrub').value = now / v.D * 1000; if (end) { stopPlay(); idleDraw(); } else requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
 }
 $('play').onclick = () => playing ? (stopPlay(), idleDraw()) : play(now);
@@ -1377,12 +1428,13 @@ $('scrub').oninput = () => { if (!video || busy) return; stopPlay(); now = $('sc
 $('cancel').onclick = () => { cancelled = true; };
 $('dates').onchange = () => { if (busy || !video) return; video.dates = $('dates').checked; if (!playing) idleDraw(); };
 for (const id of ['title', 'endText']) $(id).oninput = () => { if (busy) return; if (video) { now = id === 'title' ? .6 : video.D - 1; stopPlay(); video[id] = $(id).value.trim(); idleDraw(); } };
-$('len').onchange = () => { now = 0; rebuild(); };
+$('len').onchange = () => { now = 0; lenTell = ''; rebuild(); };
 
 /* ---- export ---- */
 let lastUrl;
 async function runExport(codec) {
   if (!video || busy) return; stopPlay(); idleToken++; cancelled = false; say($('vidMsg'), ''); setBusy('export', 'Starting…'); $('bar').value = 0;
+  let awake; try { awake = await navigator.wakeLock?.request('screen'); } catch { /* the export also works when the screen may go dark */ }
   try {
     await mapReady; const began = performance.now();
     const r = await exportVideo(codec, (i, n) => { if (i % 5 && i !== n) return; $('bar').value = i / n; const left = (performance.now() - began) / i * (n - i) / 1000; $('progTxt').textContent = i === n ? 'Finishing the file…' : `Frame ${i} of ${n}, about ${left > 90 ? Math.round(left / 60) + ' min' : Math.ceil(left) + ' s'} left`; }, () => cancelled);
@@ -1391,7 +1443,7 @@ async function runExport(codec) {
     const name = (plain(video.title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'travel-video') + '.' + r.ext, a = document.createElement('a'); a.href = lastUrl; a.download = name; a.className = 'dl'; a.textContent = `Save ${name} again`;
     say($('vidMsg'), `Saved ${name} (${(r.blob.size / 1e6).toFixed(1)} MB) to your downloads.${r.fails ? ` ${r.fails} map tiles did not load, so check the video for blurry areas.` : ''} `, r.fails ? 'warn' : 'ok'); $('vidMsg').append(a); a.click(); window.travelVideo.last = r;
   } catch (e) { console.error(e); say($('vidMsg'), e instanceof UserError ? e.message : 'Export failed: ' + e.message, 'err'); }
-  finally { setBusy(null); idleDraw(); }
+  finally { awake?.release(); setBusy(null); idleDraw(); }
 }
 $('export').onclick = async () => {
   if (busy || !video) return; stopPlay(); idleToken++; cancelled = false; say($('vidMsg'), ''); $('bar').value = 0; setBusy('check', 'Checking video support…'); let codec, other, err;
@@ -1411,6 +1463,14 @@ for (const [ev, on] of [['dragover', 1], ['dragleave', 0], ['drop', 0]]) $('drop
 for (const ev of ['dragover', 'drop']) addEventListener(ev, e => e.preventDefault());
 $('localOn').onchange = () => { local.on = $('localOn').checked; rebuild(); };
 $('find').onclick = find; cityBox($('home'));
+$('quick').onclick = e => { const b = e.target.closest('button'); if (!b || busy) return; $('from').value = b.dataset.from; $('to').value = b.dataset.to; find(); };
+$('oftenBtn').onclick = e => { // adds the place to the list of places that are always shown
+  const i = e.target.closest('button')?.dataset.i; if (!i || busy) return; const add = (i === 'all' ? found.often : [found.often[+i]]).flatMap(o => [...o.places].map(p => `${o.name} ${p[1].toFixed(4)}, ${p[0].toFixed(4)}`));
+  $('show').value = [$('show').value.trim().replace(/;$/, ''), ...add].filter(Boolean).join('; '); find();
+};
+$('shortAdd').onclick = () => { if (busy) return; $('min').value = 5; find(); };
+for (const id of ['from', 'to', 'min']) $(id).addEventListener('keydown', e => { if (e.key === 'Enter') find(); });
+for (const id of ['from', 'to', 'home', 'min', 'show', 'quiet']) $(id).addEventListener('input', () => ask(found ? 'Click "Find trips" to use your changes.' : ''));
 
 // Small handle for checking the app from the console
 window.travelVideo = { readJson, parseTimeline, loadTexts, get trips() { return trips; }, get found() { return found; }, get local() { return local; }, get data() { return data; }, get video() { return video; }, get map() { return map; }, get tileFails() { return tileFails; }, drawFrame, drawSettled, setMapScale, lookAhead, cameraAt, project, setCam, vec, dist, canEncode, runExport, pause: () => { idleToken++; stopPlay(); } };
